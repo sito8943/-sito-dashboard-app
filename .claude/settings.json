@@ -1,1 +1,20 @@
-{"permissions":{"deny":["Read(./node_modules/**)","Read(./dist/**)","Read(./build/**)","Read(./coverage/**)","Read(./storybook-static/**)","Read(./package-lock.json)","Read(./pnpm-lock.yaml)","Read(./yarn.lock)","Read(./Cargo.lock)","Read(./.pnpm-store/**)","Read(./.tmp/**)","Read(./bundle-report.html)","Read(./storybook.log)","Read(./*.tgz)"]}}
+{
+  "permissions": {
+    "deny": [
+      "Read(./node_modules/**)",
+      "Read(./dist/**)",
+      "Read(./build/**)",
+      "Read(./coverage/**)",
+      "Read(./storybook-static/**)",
+      "Read(./package-lock.json)",
+      "Read(./pnpm-lock.yaml)",
+      "Read(./yarn.lock)",
+      "Read(./Cargo.lock)",
+      "Read(./.pnpm-store/**)",
+      "Read(./.tmp/**)",
+      "Read(./bundle-report.html)",
+      "Read(./storybook.log)",
+      "Read(./*.tgz)"
+    ]
+  }
+}
