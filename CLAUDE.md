@@ -1,30 +1,37 @@
-# Project Guidelines
+# @sito/dashboard-app
 
-This repository publishes `@sito/dashboard-app`.
-Agents must follow the files below before making changes.
+Published React 19 UI library with prefab components, on top of `@sito/dashboard` and `@sito/ui`. Browser-only, not SSR-compatible.
 
-@AGENTS.md
-@.sito/README.md
-@README.md
+On demand: `AGENTS.md` (254 lines: canonical agent rules and reference tables, read before changing public API/components), `README.md` (install, doc index), `docs/CONSUMER_GUIDE.md`, `docs/RECIPES*.md`. `.sito/*` is upstream `@sito/dashboard` reference only, never the primary guide.
 
-Documentation policy:
+## Stack
+- React 19, TypeScript 7, Vite 8, Vitest 4, Tailwind 4, Storybook, oxlint, Prettier, knip, Husky, pnpm. Node ^22.13 (`.nvmrc`, keep docs aligned).
+- Peer deps: @sito/dashboard, @sito/ui, FontAwesome 7, Supabase JS, TanStack Query 5, react-hook-form 7.
 
-- `README.md` + `AGENTS.md` are the canonical source of truth for `@sito/dashboard-app`.
-- `.sito/*` is internal upstream reference material for `@sito/dashboard`; do not treat it as the primary integration guide for this package.
+## Commands
+- Build: `pnpm build 2>&1 | tail -40`; then `pnpm dist:check`
+- Lint: `pnpm lint`; format check: `pnpm format:check`; deps: `pnpm deps:check`
+- Tests (all): `pnpm test 2>&1 | tail -40`
+- Single test: `pnpm vitest run --reporter=dot tests/components/<path>`
+- Docs check (run after doc edits): `pnpm docs:check`
+- Everything: `pnpm full`
 
-When a change affects the public API or documented behavior:
+## Structure
+- `src/components/{atoms,molecules,organisms}` - atomic design (imports go down/sideways only); re-export via `src/components/index.ts`.
+- `src/{hooks,providers,layouts,views,lib}` - hooks, providers, shells (AppShell/AuthShell), screens, clients/utils. `@/` alias = `src/`.
+- `src/main.ts` entry; `src/i18n.ts` second entry (`./i18n`); `theme.css` exported as `./theme.css`.
+- `tests/` mirrors `src/` (setup `tests/setup.ts`); `stories/` mirrors levels (`Atoms/…`).
+- `docs/`, `scripts/` (check-docs, check-dist), `CHANGELOG.md`.
 
-- update `CHANGELOG.md`
-- keep `AGENTS.md` and `CLAUDE.md` aligned
-- keep `README.md` aligned with `AGENTS.md` for setup snippets and feature docs
-- prefer examples that use the public package entrypoint (`@sito/dashboard-app`)
-- keep provider setup docs aligned with current order:
-  `ConfigProvider` -> `ManagerProvider` -> `AuthProvider` -> `NotificationProvider` -> `DrawerMenuProvider` (`NavbarProvider` when `Navbar`/`useNavbar` is used). `ManagerProvider` mounts `QueryClientProvider` internally.
-- keep auth storage key examples aligned between `AuthProvider` and `IManager`/`BaseClient` auth config
-- keep runtime requirements aligned with `.nvmrc` (currently Node 22)
-- keep `Onboarding` docs aligned with the current public API: `steps` are structured objects with `title`, `body`, optional `content`, `image`, and `alt`, not internal translation keys
-- keep `ImportDialog` docs aligned with `renderCustomPreview` support (component + `useImportDialog` passthrough) and with `extraFields` (component) + `defaultExtra`/`renderExtraFields` (hook). Hook merges extra values into `mutationFn` payload as `{ items, override, ...extra }`.
-- keep `ExportDialog`/`useExportDialog` docs aligned with the two export modes: direct via `useExportAction` + `useExportActionMutate`, or dialog-based via `useExportDialog` + `ExportDialog`. Both return the same `action()` shape; `useExportDialog` does not invalidate queries nor auto-trigger downloads.
-- keep `PrettyGrid` docs aligned with optional infinite-scroll props (`hasMore`, `loadingMore`, `onLoadMore`, `loadMoreComponent`, observer options)
-- keep `ToTop` docs aligned with customization props (`threshold`, target coordinates, icon, tooltip, and click behavior)
-- keep theme docs aligned with `ThemeProvider` (`storageKey`, `defaultMode`, `themeColors`), `useTheme` / `useOptionalTheme`, `AppProviders` `theme` option (not mounted by default), and the opt-in `Navbar` `showThemeToggle` prop
+## Conventions
+- Public entrypoint only: `@sito/dashboard-app`; reuse `@sito/ui` / `@sito/dashboard`; no `link:` deps. Publish: maintainer runs `npm publish --access public` from up-to-date `main`.
+- Release: branch named after version; PR only bumps `version` (by hand, `npm pkg set` re-sorts peerDependencies) and renames `## [Unreleased]` to `## [x.y.z]` in `CHANGELOG.md`. Merge with `--merge --delete-branch`.
+- Public API/behavior change: update `CHANGELOG.md`; keep `AGENTS.md`, `CLAUDE.md`, `README.md` aligned (setup snippets, feature docs); prefer examples using the public entrypoint.
+- Provider order: `ConfigProvider` -> `ManagerProvider` (mounts `QueryClientProvider`) -> `AuthProvider` -> `NotificationProvider` -> `DrawerMenuProvider` (`NavbarProvider` if `Navbar`/`useNavbar`). Optional `ThemeProvider` outermost (`AppProviders` `theme` option, not mounted by default; `Navbar` `showThemeToggle` opt-in; `useTheme`/`useOptionalTheme`).
+- Keep auth storage key examples aligned between `AuthProvider` and `IManager`/`BaseClient`.
+- Doc alignment: `Onboarding` steps are structured objects (`title`, `body`, optional `content`/`image`/`alt`), no translation keys. `ImportDialog`: `renderCustomPreview`, `extraFields` (component), `defaultExtra`/`renderExtraFields` (hook; payload `{ items, override, ...extra }`). Export: direct (`useExportAction` + `useExportActionMutate`) or dialog (`useExportDialog` + `ExportDialog`), same `action()` shape; `useExportDialog` doesn't invalidate or auto-download. `PrettyGrid` infinite-scroll props (`hasMore`, `loadingMore`, `onLoadMore`, `loadMoreComponent`, observer options). `ToTop` props (`threshold`, target coords, icon, tooltip, click behavior).
+- `IconButton` takes `icon: IconDefinition` (FontAwesome). No `any`.
+- After finishing: `git checkout main`, `git fetch -p`, `git pull --ff-only`, build, delete `node_modules`/junk.
+
+## Don't read
+- `node_modules/`, `.pnpm-store/`, `dist/`, `storybook-static/`, `coverage/`, `*.tgz`, `bundle-report.html`, `storybook.log`, `.tmp/`, `pnpm-lock.yaml`.
