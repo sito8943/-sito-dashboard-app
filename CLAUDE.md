@@ -1,5 +1,7 @@
 # @sito/dashboard-app
 
+Before changing code: load skill `sito-web` (releases: `sito-release`). This file only holds what is specific to this repo; it wins over the skill.
+
 Published React 19 UI library with prefab components, on top of `@sito/dashboard` and `@sito/ui`. Browser-only, not SSR-compatible.
 
 On demand: `AGENTS.md` (254 lines: canonical agent rules and reference tables, read before changing public API/components), `README.md` (install, doc index), `docs/CONSUMER_GUIDE.md`, `docs/RECIPES*.md`. `.sito/*` is upstream `@sito/dashboard` reference only, never the primary guide.
@@ -28,15 +30,7 @@ On demand: `AGENTS.md` (254 lines: canonical agent rules and reference tables, r
 
 ## Conventions
 
-- Public entrypoint only: `@sito/dashboard-app`; reuse `@sito/ui` / `@sito/dashboard`; no `link:` deps. Publish: maintainer runs `npm publish --access public` from up-to-date `main`.
-- Release: branch named after version; PR only bumps `version` (by hand, `npm pkg set` re-sorts peerDependencies) and renames `## [Unreleased]` to `## [x.y.z]` in `CHANGELOG.md`. Merge with `--merge --delete-branch`.
 - Documentation policy: `README.md` + `AGENTS.md` are canonical. Public API/behavior change: update `CHANGELOG.md`; keep `AGENTS.md`, `CLAUDE.md`, `README.md` aligned (setup snippets, feature docs); prefer examples using the public entrypoint.
 - Provider order: `ConfigProvider` -> `ManagerProvider` (mounts `QueryClientProvider`) -> `AuthProvider` -> `NotificationProvider` -> `DrawerMenuProvider` (`NavbarProvider` if `Navbar`/`useNavbar`). Optional `ThemeProvider` outermost (`AppProviders` `theme` option, not mounted by default; `Navbar` `showThemeToggle` opt-in; `useTheme`/`useOptionalTheme`).
 - Keep auth storage key examples aligned between `AuthProvider` and `IManager`/`BaseClient`.
 - Doc alignment: `Onboarding` steps are structured objects (`title`, `body`, optional `content`/`image`/`alt`), no translation keys. `ImportDialog`: `renderCustomPreview`, `extraFields` (component), `defaultExtra`/`renderExtraFields` (hook; payload `{ items, override, ...extra }`). Export: direct (`useExportAction` + `useExportActionMutate`) or dialog (`useExportDialog` + `ExportDialog`), same `action()` shape; `useExportDialog` doesn't invalidate or auto-download. `PrettyGrid` infinite-scroll props (`hasMore`, `loadingMore`, `onLoadMore`, `loadMoreComponent`, observer options). `ToTop` props (`threshold`, target coords, icon, tooltip, click behavior).
-- `IconButton` takes `icon: IconDefinition` (FontAwesome). No `any`.
-- After finishing: `git checkout main`, `git fetch -p`, `git pull --ff-only`, build, delete `node_modules`/junk.
-
-## Don't read
-
-- `node_modules/`, `.pnpm-store/`, `dist/`, `storybook-static/`, `coverage/`, `*.tgz`, `bundle-report.html`, `storybook.log`, `.tmp/`, `pnpm-lock.yaml`.
