@@ -70,7 +70,7 @@
   },
   "peerDependencies": {
     "@sito/dashboard": "^0.4.7",
-    "@sito/ui": "^0.11.0",
+    "@sito/ui": ">=0.11.0 <0.14.0",
     "@fortawesome/fontawesome-svg-core": ">=7.0.0 <8",
     "@fortawesome/free-regular-svg-icons": ">=7.0.0 <8",
     "@fortawesome/free-solid-svg-icons": ">=7.0.0 <8",
@@ -90,8 +90,8 @@
     }
   },
   "devDependencies": {
-    "@sito/dashboard": "0.4.7",
-    "@sito/ui": "0.11.0",
+    "@sito/dashboard": "0.4.9",
+    "@sito/ui": "0.13.0",
     "@fortawesome/fontawesome-svg-core": "7.0.0",
     "@fortawesome/free-regular-svg-icons": "7.0.0",
     "@fortawesome/free-solid-svg-icons": "7.0.0",
