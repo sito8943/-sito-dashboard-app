@@ -106,12 +106,11 @@ export default defineConfig(() => {
         entry: {
           "dashboard-app": resolve(__dirname, "src/main.ts"),
           i18n: resolve(__dirname, "src/i18n.ts"),
+          table: resolve(__dirname, "src/table.ts"),
         },
         name: "@sito/dashboard-app",
         fileName: (format, entryName) =>
-          entryName === "i18n"
-            ? `i18n.${format === "es" ? "js" : "cjs"}`
-            : `dashboard-app.${format === "es" ? "js" : "cjs"}`,
+          `${entryName}.${format === "es" ? "js" : "cjs"}`,
         formats: ["es", "cjs"],
       },
       rollupOptions: {

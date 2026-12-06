@@ -4,6 +4,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { Page } from "@/components/organisms/Page/Page";
+import { TablePage } from "@/components/organisms/Page/TablePage";
 
 const tableOptions = vi.hoisted(() => ({
   value: undefined as { countOfFilters: number } | undefined,
@@ -76,6 +77,34 @@ describe("Page", () => {
 
     const badge = screen.getByTestId("filter-badge");
     expect(badge.textContent).toBe("2");
+    expect(badge.className).toBe("show");
+  });
+
+  it("prefers an explicit filterCount over the table options", () => {
+    tableOptions.value = { countOfFilters: 2 };
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <Page title="Servers" filterOptions={{}} filterCount={5}>
+          <p>content</p>
+        </Page>
+      </QueryClientProvider>,
+    );
+
+    expect(screen.getByTestId("filter-badge").textContent).toBe("5");
+  });
+
+  it("TablePage feeds the table filter count to the badge", () => {
+    tableOptions.value = { countOfFilters: 3 };
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <TablePage title="Servers" filterOptions={{}}>
+          <p>content</p>
+        </TablePage>
+      </QueryClientProvider>,
+    );
+
+    const badge = screen.getByTestId("filter-badge");
+    expect(badge.textContent).toBe("3");
     expect(badge.className).toBe("show");
   });
 });

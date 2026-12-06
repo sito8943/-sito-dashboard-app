@@ -26,6 +26,11 @@
       "require": "./dist/dashboard-app.cjs"
     },
     "./theme.css": "./theme.css",
+    "./table": {
+      "types": "./dist/table.d.ts",
+      "import": "./dist/table.js",
+      "require": "./dist/table.cjs"
+    },
     "./i18n": {
       "types": "./dist/i18n.d.ts",
       "import": "./dist/i18n.js",
