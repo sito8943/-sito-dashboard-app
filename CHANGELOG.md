@@ -2,6 +2,27 @@
 
 All notable changes to this project will be documented in this file.
 
+## [Unreleased]
+
+### Added
+
+- `@sito/dashboard-app/table` sub-path (d457512). Exposes the `@sito/dashboard` table components,
+  hooks and providers, the row/bulk action hooks (`useDeleteAction`, `useRestoreAction`,
+  `useEditAction`, `useExportAction`, `useImportAction`, `GlobalActions`), the export/import and
+  delete/restore dialog hooks, `useExportActionMutate`, and the new `TablePage`. `Page` accepts an
+  optional `filterCount` for the filter badge; `TablePage` fills it from the table options.
+
+### Changed
+
+- `@sito/dashboard` is now an optional peer (46ad017). The root entry still re-exports it until
+  1.0.0, so apps that use the root entry should keep it installed.
+
+### Deprecated
+
+- Importing table symbols from the root entry. They stay as aliases and are removed in 1.0.0.
+  Migration: replace `from "@sito/dashboard-app"` with `from "@sito/dashboard-app/table"` for the
+  symbols listed in the README section "Migrating to `@sito/dashboard-app/table`".
+
 ## [0.4.3]
 
 ### Fixed

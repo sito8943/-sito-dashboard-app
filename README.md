@@ -68,7 +68,7 @@ npm install @supabase/supabase-js@2.100.0
 - `@tanstack/react-query` `5.83.0`
 - `@supabase/supabase-js` `2.100.0` (optional)
 - `react-hook-form` `7.61.1`
-- `@sito/dashboard` `^0.4.7`
+- `@sito/dashboard` `^0.4.7` (optional peer since 0.5.0; the root entry still re-exports it until 1.0.0, so install it)
 - `@sito/ui` `^0.11.0`
 - Font Awesome peers per `package.json`
 
@@ -101,6 +101,37 @@ Dynamic entity, route, and error keys still come from the app.
 - Feedback: `NotificationProvider` + `useNotification` (`@sito/ui` toasts), `Loading`, `Empty`, `Error`, `Onboarding`, `OfflineBanner`, `TopBanner`
 - Hooks: `useFormDialog`, `usePostDialog`, `usePutDialog`, `useImportDialog`, `useExportDialog`, `useDeleteDialog`, `useMutationForm`, `useDeleteAction`, `useNavbar`, `useTheme`, `useOptionalTheme`, `useOnlineStatus`, `useOnlineStatusSnapshot`, and more — action hooks ship with default `sticky`, `multiple`, `id`, `icon`, `tooltip` and now forward `className`, `iconClassName`, `labelClassName`; only `onClick` is required. `Actions` renders icon-only items with tooltips by default (`showTooltips={true}`) and can opt out per action list.
 - Providers and utilities: `ConfigProvider`, `ManagerProvider`, `AppProviders`, `createAppProviders`, `SupabaseManagerProvider`, `AuthProvider`, `SupabaseAuthProvider`, `NotificationProvider`, `DrawerMenuProvider`, `NavbarProvider`, `ThemeProvider` (light/dark, `THEME_BOOT_SCRIPT`), `BottomNavActionProvider`, `useBottomNavAction`, `useOptionalBottomNavAction`, `useRegisterBottomNavAction`, DTOs, API clients (`BaseClient`, `SupabaseDataClient`), `useSupabase`, `filterMenuByFeatureFlags`, `normalizeMenuDividers`.
+
+## Migrating to `@sito/dashboard-app/table` (0.5.0)
+
+0.5.0 adds the `@sito/dashboard-app/table` sub-path. It holds everything that
+needs the table half of `@sito/dashboard`. Nothing breaks: the root entry still
+exports every symbol below as a deprecated alias, and 1.0.0 removes the aliases
+(and `export * from "@sito/dashboard"`). Move the imports now:
+
+| Old import (root `@sito/dashboard-app`)                                                                                                                                     | New import (`@sito/dashboard-app/table`)                       |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------- |
+| `Table`, `TableSelectionBar`, `Columns`, `Rows`, `Footer`, `TableHeader`, `TableEmpty`, `ColumnVisibilityMenu`, `ActiveFilters`, `FilterDropdown`, `ArrayChip`, `RangeChip` | same names                                                     |
+| `TableOptionsProvider`, `useTableOptions`, `useOptionalTableOptions`                                                                                                        | same names                                                     |
+| types `TablePropsType`, `ColumnType`, `TableFilters`, `TableOptionsContextType`, ...                                                                                        | same names                                                     |
+| `useDeleteAction`, `useRestoreAction`, `useEditAction`, `useExportAction`, `useImportAction`, `GlobalActions`                                                               | same names                                                     |
+| `useExportActionMutate`, `useDeleteDialog`, `useRestoreDialog`, `useImportDialog`, `useExportDialog`                                                                        | same names                                                     |
+| `Page` with the filter badge bound to the table                                                                                                                             | `TablePage` (new; `Page` takes an optional `filterCount` prop) |
+
+```ts
+// before
+import { Table, useTableOptions, useDeleteAction } from "@sito/dashboard-app";
+// after
+import {
+  Table,
+  useTableOptions,
+  useDeleteAction,
+} from "@sito/dashboard-app/table";
+```
+
+Table symbols that are plain `@sito/dashboard` exports can also be imported from
+`@sito/dashboard` directly. Generic symbols (`Button`, `classNames`,
+`useTranslation`, `FormDialog`, ...) stay on the root entry.
 
 ## Local development
 
