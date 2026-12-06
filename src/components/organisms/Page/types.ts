@@ -12,6 +12,8 @@ export type PagePropsType<TRow extends BaseEntityDto> = {
   isLoading?: boolean;
   addOptions?: PageAddOptions<TRow>;
   filterOptions?: Partial<ActionType<TRow>>;
+  /** Active filter count shown in the filter action badge. */
+  filterCount?: number;
   isAnimated?: boolean;
   actions?: ActionType<TRow>[];
   showActionTooltips?: boolean;

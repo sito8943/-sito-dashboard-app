@@ -6,7 +6,7 @@
 
 .auth-screen-shell {
   @apply flex w-full max-w-110 flex-col items-start justify-start gap-2
-    rounded-3xl px-5 py-5 transition duration-300;
+    rounded-2xl px-5 py-5 transition duration-300;
 }
 
 .auth-screen-header {

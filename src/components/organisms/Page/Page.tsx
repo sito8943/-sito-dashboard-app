@@ -50,6 +50,7 @@ export const Page = <TEntity extends BaseEntityDto>(
     children,
     addOptions,
     filterOptions,
+    filterCount,
     actions,
     showActionTooltips = true,
     queryKey,
@@ -65,7 +66,10 @@ export const Page = <TEntity extends BaseEntityDto>(
   const queryClient = useQueryClient();
 
   // Optional: pages without a table must render without a TableOptionsProvider.
-  const countOfFilters = useOptionalTableOptions()?.countOfFilters ?? 0;
+  // An explicit `filterCount` wins (`TablePage` from `@sito/dashboard-app/table`
+  // supplies it); the table-options fallback goes away in 1.0.0.
+  const tableFilterCount = useOptionalTableOptions()?.countOfFilters;
+  const countOfFilters = filterCount ?? tableFilterCount ?? 0;
 
   const parsedActions = useMemo(() => {
     const pActions: ActionType<TEntity>[] = Array.isArray(actions)

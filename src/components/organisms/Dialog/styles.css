@@ -1,7 +1,7 @@
 @reference "../../../index.css";
 
 .dialog .button {
-  @apply px-4 py-1 rounded-4xl;
+  @apply px-4 py-1 rounded-lg;
 }
 
 .dialog-backdrop.sito-ui-dialog-backdrop {

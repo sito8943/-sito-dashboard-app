@@ -1,7 +1,7 @@
 {
   "name": "@sito/dashboard-app",
   "private": false,
-  "version": "0.4.3",
+  "version": "0.5.0",
   "type": "module",
   "description": "UI Library with prefab components",
   "main": "dist/dashboard-app.cjs",
@@ -26,6 +26,11 @@
       "require": "./dist/dashboard-app.cjs"
     },
     "./theme.css": "./theme.css",
+    "./table": {
+      "types": "./dist/table.d.ts",
+      "import": "./dist/table.js",
+      "require": "./dist/table.cjs"
+    },
     "./i18n": {
       "types": "./dist/i18n.d.ts",
       "import": "./dist/i18n.js",
@@ -77,6 +82,9 @@
     "react-hook-form": ">=7.61.1 <8"
   },
   "peerDependenciesMeta": {
+    "@sito/dashboard": {
+      "optional": true
+    },
     "@supabase/supabase-js": {
       "optional": true
     }
