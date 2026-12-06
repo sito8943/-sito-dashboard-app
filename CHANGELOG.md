@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.5.1]
+
+### Changed
+
+- `@sito/ui` peer range widened to `>=0.11.0 <0.14.0` (659425c). No code changes were needed: the library does not use `ContextMenuItem`, and the remaining circles do not depend on `--sito-ui-radius-pill`.
+
 ## [0.5.0]
 
 ### Added
