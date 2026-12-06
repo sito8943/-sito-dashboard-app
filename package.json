@@ -82,6 +82,9 @@
     "react-hook-form": ">=7.61.1 <8"
   },
   "peerDependenciesMeta": {
+    "@sito/dashboard": {
+      "optional": true
+    },
     "@supabase/supabase-js": {
       "optional": true
     }
