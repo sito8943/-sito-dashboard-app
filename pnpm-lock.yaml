@@ -38,11 +38,11 @@ importers:
         specifier: 3.4.0
         version: 3.4.0(@fortawesome/fontawesome-svg-core@7.0.0)(react@19.2.7)
       '@sito/dashboard':
-        specifier: 0.4.9
-        version: 0.4.9(@sito/ui@0.13.0(react-dom@19.2.7(react@19.2.7))(react@19.2.7))(react-dom@19.2.7(react@19.2.7))(react@19.2.7)
+        specifier: 0.4.11
+        version: 0.4.11(@sito/ui@0.14.0(react-dom@19.2.7(react@19.2.7))(react@19.2.7))(react-dom@19.2.7(react@19.2.7))(react@19.2.7)
       '@sito/ui':
-        specifier: 0.13.0
-        version: 0.13.0(react-dom@19.2.7(react@19.2.7))(react@19.2.7)
+        specifier: 0.14.0
+        version: 0.14.0(react-dom@19.2.7(react@19.2.7))(react@19.2.7)
       '@storybook/addon-a11y':
         specifier: 10.6.2
         version: 10.6.2(storybook@10.6.2(@types/react@19.2.17)(prettier@3.9.5)(react@19.2.7))
@@ -1440,16 +1440,16 @@ packages:
   '@rushstack/ts-command-line@5.3.10':
     resolution: {integrity: sha512-fwI076HYknC0IrMXdY6UmjDv+PH7NHhNJX3/pY2UblSE5XrXgndXZPiOe/6ZtuFpn6DvVDVNhtkIzQ+Qu/MhVQ==}
 
-  '@sito/dashboard@0.4.9':
-    resolution: {integrity: sha512-pi5Dofb5dBKvXr0g8iTmM2gs8/rULKeNJszbhiCyCHuh9cfolY2Ffpb4goRrrzLkIAhz7XVjdAkB16hUO0SdSA==}
+  '@sito/dashboard@0.4.11':
+    resolution: {integrity: sha512-OUVkH54/8d74befipJPNECRPUZtEM+fPDFrGxddex+IfXxLoW2Z9sSoKoxeEsZ8JK55vB6K+rBFxvUmyzbXw1A==}
     engines: {node: ^22.13.0}
     peerDependencies:
-      '@sito/ui': '>=0.3.2 <0.12.0'
+      '@sito/ui': '>=0.3.2 <0.15.0'
       react: ^19.0.0
       react-dom: ^19.0.0
 
-  '@sito/ui@0.13.0':
-    resolution: {integrity: sha512-PHvwZEo9PBHhEqWhuEPUTxNKZYFpdDeN5bafT/N+dtwTRDsCNIf77h9+8rbpGabj1TDL6+VCqhIj6KbA+ucPDQ==}
+  '@sito/ui@0.14.0':
+    resolution: {integrity: sha512-Qynkob0OdwxMfkE0gNdaf3Wq9EuMPcDDXaNh5K2EKZjvk6gnIXzd2W2wjnY31vG1vGDYzGh+UhawiKwTw4L13w==}
     engines: {node: ^20.19.0 || ^22.13.0 || >=24}
     peerDependencies:
       react: ^19.0.0
@@ -3989,13 +3989,13 @@ snapshots:
       - '@types/node'
     optional: true
 
-  '@sito/dashboard@0.4.9(@sito/ui@0.13.0(react-dom@19.2.7(react@19.2.7))(react@19.2.7))(react-dom@19.2.7(react@19.2.7))(react@19.2.7)':
+  '@sito/dashboard@0.4.11(@sito/ui@0.14.0(react-dom@19.2.7(react@19.2.7))(react@19.2.7))(react-dom@19.2.7(react@19.2.7))(react@19.2.7)':
     dependencies:
-      '@sito/ui': 0.13.0(react-dom@19.2.7(react@19.2.7))(react@19.2.7)
+      '@sito/ui': 0.14.0(react-dom@19.2.7(react@19.2.7))(react@19.2.7)
       react: 19.2.7
       react-dom: 19.2.7(react@19.2.7)
 
-  '@sito/ui@0.13.0(react-dom@19.2.7(react@19.2.7))(react@19.2.7)':
+  '@sito/ui@0.14.0(react-dom@19.2.7(react@19.2.7))(react@19.2.7)':
     dependencies:
       react: 19.2.7
       react-dom: 19.2.7(react@19.2.7)
