@@ -97,6 +97,27 @@ export const applyResolvedTheme = (
     ?.setAttribute("content", color);
 };
 
+const UNSAFE_SCRIPT_CHARS: Record<string, string> = {
+  "<": "\\u003C",
+  ">": "\\u003E",
+  "/": "\\u002F",
+  "\u2028": "\\u2028",
+  "\u2029": "\\u2029",
+};
+
+/**
+ * Serializes a value as a JS literal that is safe to inline in a `<script>`:
+ * `JSON.stringify` plus escaping of `<`, `>`, `/` (no `</script>` breakout)
+ * and U+2028/U+2029 (line terminators in older JS engines).
+ * @param value - Value to serialize.
+ * @returns JS literal source.
+ */
+const toInlineScriptLiteral = (value: unknown) =>
+  JSON.stringify(value).replace(
+    /[<>/\u2028\u2029]/g,
+    (char) => UNSAFE_SCRIPT_CHARS[char],
+  );
+
 /**
  * Builds the inline script to place in `index.html` `<head>` so the stored
  * theme is applied before first paint (no flash of the wrong theme).
@@ -104,12 +125,12 @@ export const applyResolvedTheme = (
  * @returns Script source (without `<script>` tags).
  */
 export const getThemeBootScript = (options: ThemeBootScriptOptions = {}) => {
-  const {
-    storageKey = DEFAULT_THEME_STORAGE_KEY,
-    defaultMode = DEFAULT_THEME_MODE,
-  } = options;
+  const { storageKey = DEFAULT_THEME_STORAGE_KEY } = options;
+  const defaultMode = isThemeMode(options.defaultMode)
+    ? options.defaultMode
+    : DEFAULT_THEME_MODE;
 
-  return `(function(){try{var m=localStorage.getItem(${JSON.stringify(storageKey)});if(m!=="system"&&m!=="light"&&m!=="dark")m=${JSON.stringify(defaultMode)};var d=m==="dark"||(m==="system"&&window.matchMedia(${JSON.stringify(DARK_SCHEME_QUERY)}).matches);var r=document.documentElement;if(d)r.classList.add(${JSON.stringify(DARK_THEME_CLASS)});r.style.colorScheme=d?"dark":"light";}catch(e){}})();`;
+  return `(function(){try{var m=localStorage.getItem(${toInlineScriptLiteral(storageKey)});if(m!=="system"&&m!=="light"&&m!=="dark")m=${toInlineScriptLiteral(defaultMode)};var d=m==="dark"||(m==="system"&&window.matchMedia(${toInlineScriptLiteral(DARK_SCHEME_QUERY)}).matches);var r=document.documentElement;if(d)r.classList.add(${toInlineScriptLiteral(DARK_THEME_CLASS)});r.style.colorScheme=d?"dark":"light";}catch(e){}})();`;
 };
 
 /** Boot script for the default `storageKey` (`"sito-theme"`) and `defaultMode` (`"system"`). */
