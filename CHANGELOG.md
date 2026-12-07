@@ -2,6 +2,17 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.5.2] - 2026-12-07
+
+### Changed
+
+- `@sito/ui` peer range widened to `>=0.11.0 <0.15.0`; dev dependencies move to `@sito/ui` 0.14.0 and `@sito/dashboard` 0.4.11. No code changes were needed (47c867b).
+
+### Fixed
+
+- Theme boot script: values inlined into the `<script>` (`storageKey`, `defaultMode`) are escaped so `</script>` or U+2028/U+2029 cannot break out of it, and an invalid `defaultMode` falls back to the default mode (7619fbc).
+- Dev dependencies: `glob` 13 and `minimatch` 10 overridden to patched majors (2edcd6e).
+
 ## [0.5.1]
 
 ### Changed
