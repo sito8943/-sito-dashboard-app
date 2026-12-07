@@ -138,7 +138,9 @@
     "source-map-js": "1.2.2",
     "brace-expansion@5": "5.0.12",
     "browserslist": "4.28.7",
-    "baseline-browser-mapping": "2.11.33"
+    "baseline-browser-mapping": "2.11.33",
+    "glob@13": "14.0.8",
+    "minimatch@10": "11.0.10"
   },
   "pnpm": {
     "overrides": {
@@ -147,7 +149,9 @@
       "source-map-js": "1.2.2",
       "brace-expansion@5": "5.0.12",
       "browserslist": "4.28.7",
-      "baseline-browser-mapping": "2.11.33"
+      "baseline-browser-mapping": "2.11.33",
+      "glob@13": "14.0.8",
+      "minimatch@10": "11.0.10"
     },
     "onlyBuiltDependencies": [
       "@tailwindcss/oxide",
