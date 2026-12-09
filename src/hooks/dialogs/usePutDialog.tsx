@@ -46,10 +46,12 @@ export const usePutDialog = <
     ...coreProps
   } = props;
   const dtoToFormRef = useRef(dtoToForm);
+  const defaultValuesRef = useRef(coreProps.defaultValues);
 
   useEffect(() => {
     dtoToFormRef.current = dtoToForm;
-  }, [dtoToForm]);
+    defaultValuesRef.current = coreProps.defaultValues;
+  }, [dtoToForm, coreProps.defaultValues]);
 
   const notifyError = useDialogErrorNotification();
   const { showSuccessNotification } = useNotification();
@@ -132,7 +134,13 @@ export const usePutDialog = <
   });
 
   useEffect(() => {
-    if (!dialog.open || !getByIdQuery.data) return;
+    if (!dialog.open || !hasDialogId) return;
+
+    if (!getByIdQuery.data) {
+      // No data yet for this id: never show the previous entity's values.
+      resetForm?.((defaultValuesRef.current || {}) as unknown as TFormType);
+      return;
+    }
 
     entityRef.current = getByIdQuery.data;
 
@@ -142,7 +150,7 @@ export const usePutDialog = <
     }
 
     resetForm?.(getByIdQuery.data as unknown as TFormType);
-  }, [dialog.open, getByIdQuery.data, resetForm]);
+  }, [dialog.open, dialog.id, hasDialogId, getByIdQuery.data, resetForm]);
 
   useEffect(() => {
     if (dialog.open) return;
@@ -151,11 +159,9 @@ export const usePutDialog = <
 
   return {
     ...dialog,
-    isLoading:
-      dialog.isLoading ||
-      dialogFn.isPending ||
-      getByIdQuery.isFetching ||
-      getByIdQuery.isLoading,
+    // Only while there is no data for the current id; background refetches
+    // of already-available data must not flash the loading overlay.
+    isLoading: dialog.isLoading || dialogFn.isPending || getByIdQuery.isLoading,
     confirmationProps: confirmationFlow.confirmationProps,
   };
 };
