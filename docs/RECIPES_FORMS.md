@@ -258,6 +258,19 @@ export function ProductDialogs() {
 }
 ```
 
+`usePutDialog` accepts `openDialog(id)` or `openDialog({ id, entity })`. With
+`entity` (typed `TDto`) the entity is written to the query cache under
+`[...queryKey, id]`, mapped with `dtoToForm`, and `getFunction` is skipped for
+that open; a later `openDialog(id)` fetches normally. `isLoading` is true only
+while there is no data for the current id, so background refetches do not flash
+the loading overlay.
+
+```tsx
+<button onClick={() => editDialog.openDialog({ id: row.id, entity: row })}>
+  Edit
+</button>
+```
+
 Storybook reference: see `Hooks/Dialogs/FormDialogs` -> `StateModeSetValuesOnOpen` and `StateModeReopenWithSubmittedValues`.
 
 `usePostDialog` and `usePutDialog` accept an optional `confirmation` config for

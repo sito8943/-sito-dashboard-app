@@ -228,4 +228,116 @@ describe("usePutDialog", () => {
       message: "Updated!",
     });
   });
+
+  const renderPut = (
+    getFunction: (id: number) => Promise<ProductDto>,
+    queryClient: QueryClient,
+  ) =>
+    renderHook(
+      () =>
+        usePutDialog<
+          ProductDto,
+          ProductUpdateDto,
+          ProductUpdateDto,
+          ProductForm
+        >({
+          title: "Edit product",
+          defaultValues: { name: "" },
+          getFunction,
+          mutationFn: async (payload: ProductUpdateDto) => payload,
+          dtoToForm: (dto) => ({ name: dto.name }),
+          queryKey: ["products"],
+        }),
+      {
+        wrapper: ({ children }: { children: ReactNode }) => (
+          <QueryClientProvider client={queryClient}>
+            {children}
+          </QueryClientProvider>
+        ),
+      },
+    );
+
+  it("does not report loading during a background refetch", async () => {
+    let resolveSecond: (() => void) | undefined;
+    let calls = 0;
+    const getFunction = vi.fn(async (id: number) => {
+      calls += 1;
+      if (calls > 1) {
+        await new Promise<void>((resolve) => {
+          resolveSecond = resolve;
+        });
+      }
+      return { id, name: `Name ${calls}` };
+    });
+    const queryClient = new QueryClient();
+    const { result } = renderPut(getFunction, queryClient);
+
+    act(() => result.current.openDialog(1));
+    await waitFor(() => expect(result.current.getValues().name).toBe("Name 1"));
+    expect(result.current.isLoading).toBe(false);
+
+    act(() => result.current.handleClose());
+    act(() => result.current.openDialog(1));
+
+    await waitFor(() => expect(getFunction).toHaveBeenCalledTimes(2));
+    expect(result.current.isLoading).toBe(false);
+
+    await act(async () => resolveSecond?.());
+  });
+
+  it("never shows the previous entity's values when switching ids", async () => {
+    let resolveB: (() => void) | undefined;
+    const getFunction = vi.fn(async (id: number) => {
+      if (id === 2) {
+        await new Promise<void>((resolve) => {
+          resolveB = resolve;
+        });
+      }
+      return { id, name: id === 1 ? "First" : "Second" };
+    });
+    const { result } = renderPut(getFunction, new QueryClient());
+
+    act(() => result.current.openDialog(1));
+    await waitFor(() => expect(result.current.getValues().name).toBe("First"));
+
+    act(() => result.current.handleClose());
+    act(() => result.current.openDialog(2));
+
+    await waitFor(() => expect(result.current.isLoading).toBe(true));
+    expect(result.current.getValues().name).toBe("");
+
+    await act(async () => resolveB?.());
+    await waitFor(() => expect(result.current.getValues().name).toBe("Second"));
+    expect(result.current.isLoading).toBe(false);
+  });
+
+  it("opens with a seeded entity without fetching, later unseeded open fetches", async () => {
+    const getFunction = vi.fn(async (id: number) => ({
+      id,
+      name: "Fetched",
+    }));
+    const queryClient = new QueryClient();
+    const { result } = renderPut(getFunction, queryClient);
+
+    act(() =>
+      result.current.openDialog({ id: 5, entity: { id: 5, name: "Seeded" } }),
+    );
+
+    await waitFor(() => expect(result.current.getValues().name).toBe("Seeded"));
+    expect(result.current.isLoading).toBe(false);
+    expect(getFunction).toHaveBeenCalledTimes(0);
+    expect(queryClient.getQueryData(["products", 5])).toEqual({
+      id: 5,
+      name: "Seeded",
+    });
+
+    act(() => result.current.handleClose());
+    await waitFor(() => expect(result.current.open).toBe(false));
+    act(() => result.current.openDialog(5));
+
+    await waitFor(() => expect(getFunction).toHaveBeenCalledWith(5));
+    await waitFor(() =>
+      expect(result.current.getValues().name).toBe("Fetched"),
+    );
+  });
 });

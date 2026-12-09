@@ -2,6 +2,16 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.5.3] - 2026-12-09
+
+### Added
+
+- `usePutDialog` `openDialog` accepts `{ id, entity }` (`OpenPutDialogParamsType`): the entity seeds the query cache and the form and the getById request is skipped for that open. Existing `number` / `{ id, values }` calls are unchanged (cfa1df9).
+
+### Fixed
+
+- `usePutDialog` loading overlay no longer flashes on open with cached data or on background refetches (`isLoading` only while there is no data for the id), and the form is blanked so a previously opened entity's values never show while the next one loads (5d20892).
+
 ## [0.5.2] - 2026-12-07
 
 ### Changed

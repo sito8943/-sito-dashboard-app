@@ -531,6 +531,12 @@ Note:
   Render `dialog.confirmationProps` next to the form dialog when this option is
   set. `extraActions` can be passed through `confirmation` for secondary
   buttons.
+- `usePutDialog` shows `isLoading` only until the entity for the current id
+  arrives (background refetches of cached data do not flash the overlay), and
+  never shows the previously opened entity's values. If the caller already has
+  the entity (e.g. a table row), open with `editDialog.openDialog({ id, entity })`:
+  the entity seeds the query cache and the form, and `getFunction` is not called
+  for that open. `openDialog(id)` keeps fetching normally.
 
 #### Migration from legacy `useFormDialog` (removed in `v0.0.54`)
 

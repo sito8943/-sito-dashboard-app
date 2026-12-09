@@ -136,6 +136,27 @@ export interface OpenFormDialogParamsType<TFormType extends FieldValues> {
   values?: DefaultValues<TFormType>;
 }
 
+/**
+ * Params accepted by the put dialog `openDialog`. When `entity` is passed
+ * together with `id`, it seeds the query cache and the form, and the
+ * getById request is skipped for that open.
+ */
+export interface OpenPutDialogParamsType<
+  TFormType extends FieldValues,
+  TDto,
+> extends OpenFormDialogParamsType<TFormType> {
+  entity?: TDto;
+}
+
+export interface UsePutDialogReturnType<
+  TFormType extends FieldValues,
+  TDto,
+> extends Omit<UseFormDialogReturnType<TFormType>, "openDialog"> {
+  openDialog: (
+    params?: number | OpenPutDialogParamsType<TFormType, TDto>,
+  ) => void;
+}
+
 export interface FormDialogConfirmationConfig {
   title: string;
   message: ReactNode;
