@@ -310,4 +310,34 @@ describe("usePutDialog", () => {
     await waitFor(() => expect(result.current.getValues().name).toBe("Second"));
     expect(result.current.isLoading).toBe(false);
   });
+
+  it("opens with a seeded entity without fetching, later unseeded open fetches", async () => {
+    const getFunction = vi.fn(async (id: number) => ({
+      id,
+      name: "Fetched",
+    }));
+    const queryClient = new QueryClient();
+    const { result } = renderPut(getFunction, queryClient);
+
+    act(() =>
+      result.current.openDialog({ id: 5, entity: { id: 5, name: "Seeded" } }),
+    );
+
+    await waitFor(() => expect(result.current.getValues().name).toBe("Seeded"));
+    expect(result.current.isLoading).toBe(false);
+    expect(getFunction).toHaveBeenCalledTimes(0);
+    expect(queryClient.getQueryData(["products", 5])).toEqual({
+      id: 5,
+      name: "Seeded",
+    });
+
+    act(() => result.current.handleClose());
+    await waitFor(() => expect(result.current.open).toBe(false));
+    act(() => result.current.openDialog(5));
+
+    await waitFor(() => expect(getFunction).toHaveBeenCalledWith(5));
+    await waitFor(() =>
+      expect(result.current.getValues().name).toBe("Fetched"),
+    );
+  });
 });

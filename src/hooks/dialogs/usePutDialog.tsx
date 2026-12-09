@@ -8,7 +8,11 @@ import { useDialogErrorNotification } from "./useDialogErrorNotification";
 
 // providers
 import { useNotification } from "@/providers";
-import { UseFormDialogReturnType, UsePutDialogPropsType } from "./types";
+import {
+  OpenPutDialogParamsType,
+  UsePutDialogPropsType,
+  UsePutDialogReturnType,
+} from "./types";
 
 /**
  * Creates an edit dialog with get-by-id hydration and update mutation flow.
@@ -27,7 +31,7 @@ export const usePutDialog = <
     TMutationOutputDto,
     TFormType
   >,
-): UseFormDialogReturnType<TFormType> => {
+): UsePutDialogReturnType<TFormType, TDto> => {
   const queryClient = useQueryClient();
   const entityRef = useRef<TDto | undefined>(undefined);
 
@@ -47,6 +51,7 @@ export const usePutDialog = <
   } = props;
   const dtoToFormRef = useRef(dtoToForm);
   const defaultValuesRef = useRef(coreProps.defaultValues);
+  const seededIdRef = useRef<number | undefined>(undefined);
 
   useEffect(() => {
     dtoToFormRef.current = dtoToForm;
@@ -127,11 +132,48 @@ export const usePutDialog = <
   const resolveQueryKey = queryKey || ["put-dialog", title];
   const hasDialogId = typeof dialog.id === "number";
 
+  const seeded = hasDialogId && seededIdRef.current === dialog.id;
+
   const getByIdQuery = useQuery({
     queryFn: () => getFunction(dialog.id as number),
     queryKey: [...resolveQueryKey, dialog.id],
     enabled: dialog.open && hasDialogId,
+    // A caller-seeded open must not trigger a request.
+    ...(seeded ? { staleTime: Number.POSITIVE_INFINITY } : {}),
   });
+
+  const { openDialog: baseOpenDialog } = dialog;
+  const resolveKeyRef = useRef(resolveQueryKey);
+  resolveKeyRef.current = resolveQueryKey;
+
+  const openDialog = useCallback(
+    (params?: number | OpenPutDialogParamsType<TFormType, TDto>) => {
+      if (
+        params != null &&
+        typeof params === "object" &&
+        params.entity !== undefined &&
+        typeof params.id === "number"
+      ) {
+        const { entity, ...rest } = params;
+        seededIdRef.current = params.id;
+        queryClient.setQueryData([...resolveKeyRef.current, params.id], entity);
+        const mapper = dtoToFormRef.current;
+        baseOpenDialog({
+          ...rest,
+          values: (mapper
+            ? mapper(entity)
+            : entity) as unknown as OpenPutDialogParamsType<
+            TFormType,
+            TDto
+          >["values"],
+        });
+        return;
+      }
+      seededIdRef.current = undefined;
+      baseOpenDialog(params);
+    },
+    [baseOpenDialog, queryClient],
+  );
 
   useEffect(() => {
     if (!dialog.open || !hasDialogId) return;
@@ -159,6 +201,7 @@ export const usePutDialog = <
 
   return {
     ...dialog,
+    openDialog,
     // Only while there is no data for the current id; background refetches
     // of already-available data must not flash the loading overlay.
     isLoading: dialog.isLoading || dialogFn.isPending || getByIdQuery.isLoading,
