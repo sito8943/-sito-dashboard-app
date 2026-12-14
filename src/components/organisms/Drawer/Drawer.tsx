@@ -50,19 +50,22 @@ export function Drawer<MenuKeys extends string = string>(
     });
   }, [account, menuMap]);
 
+  // Capture phase + preventDefault: the open drawer owns Escape, so page-level
+  // Escape handlers (e.g. "leave this page") run after it and can skip
+  // `defaultPrevented` events.
   const onEscapePress = useCallback(
     (e: KeyboardEvent) => {
-      if (e.key === "Escape" && open) {
-        onClose();
-      }
+      if (e.key !== "Escape" || !open || e.defaultPrevented) return;
+      e.preventDefault();
+      onClose();
     },
     [onClose, open],
   );
 
   useEffect(() => {
-    document.addEventListener("keydown", onEscapePress);
+    document.addEventListener("keydown", onEscapePress, true);
     return () => {
-      document.removeEventListener("keydown", onEscapePress);
+      document.removeEventListener("keydown", onEscapePress, true);
     };
   }, [onEscapePress]);
 
