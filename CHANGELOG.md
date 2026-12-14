@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.5.4] - 2026-12-14
+
+### Changed
+
+- `PageHeader` back button and `ToTop` no longer show a hover tooltip; their label stays as `aria-label`. `ToTop`'s `tooltip` prop now only sets that label (6737c57).
+
 ## [0.5.3] - 2026-12-09
 
 ### Added
