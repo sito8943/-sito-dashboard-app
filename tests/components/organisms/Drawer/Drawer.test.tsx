@@ -65,6 +65,36 @@ describe("Drawer", () => {
     expect(screen.getByText("_pages:home.title")).toBeInTheDocument();
   });
 
+  it("takes Escape before page-level handlers when open", () => {
+    const onClose = vi.fn();
+    const pageHandler = vi.fn((e: KeyboardEvent) => e.defaultPrevented);
+    const pressEscape = () =>
+      document.body.dispatchEvent(
+        new KeyboardEvent("keydown", {
+          key: "Escape",
+          bubbles: true,
+          cancelable: true,
+        }),
+      );
+    // Registered before the drawer, on bubble, like a page "leave" handler.
+    document.addEventListener("keydown", pageHandler);
+
+    const { rerender } = render(
+      <Drawer<Keys> open={true} onClose={onClose} menuMap={menuMap} />,
+    );
+    pressEscape();
+
+    expect(onClose).toHaveBeenCalledTimes(1);
+    expect(pageHandler).toHaveLastReturnedWith(true);
+
+    rerender(<Drawer<Keys> open={false} onClose={onClose} menuMap={menuMap} />);
+    pressEscape();
+
+    expect(onClose).toHaveBeenCalledTimes(1);
+    expect(pageHandler).toHaveLastReturnedWith(false);
+    document.removeEventListener("keydown", pageHandler);
+  });
+
   it("uses dynamic drawer items when context is provided", () => {
     useDrawerMenuMock.mockReturnValue({
       dynamicItems: {
