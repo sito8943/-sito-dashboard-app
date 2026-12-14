@@ -15,6 +15,7 @@ export type ToTopPropsType = Omit<
   threshold?: number;
   scrollTop?: number;
   scrollLeft?: number;
+  /** Accessible label (screen readers); no hover tooltip is shown. */
   tooltip?: string;
   scrollOnClick?: boolean;
   onClick?: () => void;

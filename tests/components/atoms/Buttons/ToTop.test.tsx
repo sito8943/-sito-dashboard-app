@@ -65,7 +65,7 @@ describe("ToTop", () => {
       "animated",
       "show",
     ]);
-    expect(capturedProps.current["data-tooltip-content"]).toBe(
+    expect(capturedProps.current["aria-label"]).toBe(
       "_accessibility:buttons.toTop",
     );
   });
@@ -99,7 +99,7 @@ describe("ToTop", () => {
       "my-top",
     ]);
     expect(capturedProps.current.icon).toBe(faArrowDown);
-    expect(capturedProps.current["data-tooltip-content"]).toBe("Back to top");
+    expect(capturedProps.current["aria-label"]).toBe("Back to top");
 
     screen.getByTestId("to-top-button").click();
 

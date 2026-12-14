@@ -47,8 +47,7 @@ export const PageHeader = <TEntity extends BaseEntityDto>(
             onClick={() => navigate(-1)}
             className="page-header-back"
             name={t("_accessibility:buttons.back")}
-            data-tooltip-id="tooltip"
-            data-tooltip-content={t("_accessibility:buttons.back")}
+            aria-label={t("_accessibility:buttons.back")}
           />
         )}
         <h2 className="page-header-title">{title}</h2>

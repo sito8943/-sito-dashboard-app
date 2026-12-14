@@ -49,14 +49,13 @@ export const ToTop = (props: ToTopPropsType) => {
       variant={variant}
       color={color}
       icon={icon}
-      data-tooltip-id="tooltip"
+      aria-label={tooltip}
       onClick={handleClick}
       className={classNames(
         "to-top animated",
         isScrolled ? "show" : "hide",
         className,
       )}
-      data-tooltip-content={tooltip}
       {...rest}
     />
   );
