@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.5.5] - 2026-12-14
+
+### Fixed
+
+- `Drawer` handles Escape in the capture phase and calls `preventDefault`, so page-level Escape handlers run after it and can skip the event (`defaultPrevented`). Before, one Escape closed the open drawer and also triggered those handlers (aaff41a).
+
 ## [0.5.4] - 2026-12-14
 
 ### Changed
