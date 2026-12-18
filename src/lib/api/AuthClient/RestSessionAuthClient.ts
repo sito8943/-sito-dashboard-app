@@ -30,6 +30,11 @@ export class RestSessionAuthClient implements IAuthClient {
     this.api = new APIClient(baseUrl, userKey, false, undefined, authConfig);
   }
 
+  /** Session shared with every `APIClient` on the same storage key. */
+  get session() {
+    return this.api.session;
+  }
+
   async login(data: AuthDto) {
     return await this.api.doQuery<SessionDto, AuthDto>(
       AUTH_CLIENT_ENDPOINTS.login,

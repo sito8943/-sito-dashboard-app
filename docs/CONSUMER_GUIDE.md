@@ -126,6 +126,10 @@ that relied on generic `remember`, `refreshToken`, or
 `accessTokenExpiresAt` defaults should pass those keys explicitly during
 migration.
 
+Since 1.1.0 the session itself is one JSON entry (`${user}:session`) owned by
+`@sito/app-core`'s `SessionManager`; the keys above are migrated into it on
+first use and kept in sync as a mirror. See README "Session storage in 1.1.0".
+
 ### 2.0.1 Provider composer
 
 `AppProviders` composes this base tree:

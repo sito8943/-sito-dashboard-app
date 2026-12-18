@@ -68,6 +68,7 @@ npm install @supabase/supabase-js@2.100.0
 - `@tanstack/react-query` `5.83.0`
 - `@supabase/supabase-js` `2.100.0` (optional)
 - `react-hook-form` `7.61.1`
+- `@sito/app-core` `0.1.0-alpha.3` (required peer, exact: owns the REST session; install it with `pnpm add @sito/app-core@0.1.0-alpha.3`)
 - `@sito/dashboard` `^0.4.7` (required peer: the library renders its components; the root entry no longer re-exports it since 1.0.0)
 - `@sito/ui` `^0.11.0`
 - Font Awesome peers per `package.json`
@@ -154,6 +155,56 @@ import { classNames, useTranslation, Page } from "@sito/dashboard-app";
 import { Page } from "@sito/dashboard-app";
 import { classNames, useTranslation } from "@sito/dashboard";
 ```
+
+## Session storage in 1.1.0 (`@sito/app-core`)
+
+REST sessions (`APIClient`, `BaseClient`, `IManager.auth`, `AuthProvider`) run on
+the `SessionManager` of `@sito/app-core` (a required peer, exact version
+`0.1.0-alpha.3`): one shared instance per storage key gives single-flight
+refresh (the rotating refresh token is used once), retry with backoff on
+transient failures and a cooldown after they run out. The public API did not
+change: `useAuth`, `APIClient`, `BaseClient`, `RestAuthApiClient`, error shape
+`{ status, message, requestId? }` and `defaultTokenAcquirer()` work as before.
+Supabase clients are untouched and keep their own storage keys.
+
+| Before 1.1.0 (4 loose `localStorage` keys)                                                                            | From 1.1.0                                                                                                |
+| --------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
+| `user` (access token), `user_remember`, `user_refreshToken`, `user_accessTokenExpiresAt` (or the keys you configured) | one JSON entry under `${userKey}:session` (e.g. `user:session`); the 4 keys are still written as a mirror |
+
+- **Migration is automatic.** The first time an `APIClient` finds no session in
+  the new entry but the legacy keys present (using the key names you already
+  configure: `userKey`, `rememberKey`, `refreshTokenKey`,
+  `accessTokenExpiresAtKey`, including `VITE_*` overrides), it moves them in and
+  nobody is signed out. A `remember=false` flag is kept as a flag.
+- **Mirror.** The legacy keys keep being written on every session change, so
+  code that reads them (offline probes, snapshots) and a rollback to 1.0.x keep
+  working. Turn it off with `mirrorLegacyKeys: false` once nothing reads them.
+- **Logout** (`logoutUser`) clears the new entry and the legacy keys.
+- **Multi-tab.** The session is read from storage on every request, so tabs see
+  each other's rotated tokens; a tab that loses a refresh race adopts the
+  other tab's session instead of signing out. React state (`account`) is not
+  synced between tabs (same as before).
+- **Cookie mode** (`authMode: "cookie"`, HttpOnly cookie) stores no tokens and
+  sends `credentials: "include"`.
+- **Storage scope.** Like before, a session signed in without "remember me"
+  stays in `localStorage` (it only carries `remember: false`). Pass
+  `volatileWhenNotRemembered: true` to keep those in `sessionStorage`.
+
+New optional `authConfig` (`APIClientAuthConfig`) fields:
+
+```ts
+{
+  sessionStorageKey?: string;          // default `${userKey}:session`
+  migrateLegacySession?: boolean;      // default true
+  mirrorLegacyKeys?: boolean;          // default true
+  volatileWhenNotRemembered?: boolean; // default false
+}
+```
+
+All clients and the `AuthProvider` of one app must resolve to the same
+`sessionStorageKey` (the default does when they share `userKey`). The first
+client created for a key decides its refresh endpoint and retry policy, so give
+every client the same `authConfig` (wallet's shared `clientConfig`).
 
 ## Local development
 
