@@ -2,19 +2,20 @@
 
 All notable changes to this project will be documented in this file.
 
-## [Unreleased]
+## [1.1.0] - 2026-12-18
 
 ### Added
 
 - `@sito/app-core` (`0.1.0-alpha.3`, exact) is a required peer dependency (c08d4cc).
 - `APIClientAuthConfig`: `sessionStorageKey` (default `${userKey}:session`), `migrateLegacySession`, `mirrorLegacyKeys`, `volatileWhenNotRemembered` (684400d).
-- `APIClient.session` (the shared `SessionManager`) and `IAuthClient.session` (optional; `RestSessionAuthClient` exposes it).
+- `APIClient.session` (the shared `SessionManager`) and `IAuthClient.session` (optional; `RestSessionAuthClient` exposes it) (684400d).
 
 ### Changed
 
 - REST session storage, refresh and sign-out run on the `SessionManager` of `@sito/app-core` (single-flight refresh shared by every client with the same storage key, retry with backoff, cooldown, adopt a token rotated by another tab). Public API and the plain `{ status, message, requestId? }` error shape are unchanged. Sessions are stored as one JSON entry (`${userKey}:session`) instead of 4 loose keys; the legacy keys are migrated automatically on first use (existing users stay signed in) and still mirrored, and `logoutUser` clears both (684400d).
 - `AuthProvider` stores and clears the REST session through the `SessionManager` (Supabase providers keep the loose keys) (684400d).
 - `APIClient.refreshInFlight` and `APIClient.refreshCooldowns` are deprecated and always empty (the state lives in the `SessionManager`) (684400d).
+- A `400` response on token refresh now always signs out (before: only when the message looked like an expired session) (684400d).
 
 ## [1.0.0] - 2026-12-18
 
