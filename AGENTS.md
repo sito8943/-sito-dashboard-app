@@ -216,7 +216,7 @@ Never cut a release from a feature or release branch, or from a stale `main`. Th
 12. **`IconButton` expects `icon: IconDefinition`** (not React node) — diverges from upstream `@sito/dashboard`.
 13. **Send `rememberMe` from sign-in** when the UI exposes a remember option.
 14. **No ad-hoc token refresh.** Rely on centralized `APIClient`/`BaseClient` refresh/retry.
-15. **Align auth storage keys** between `AuthProvider` and `IManager`/`BaseClient` auth config (`rememberKey`, `refreshTokenKey`, `accessTokenExpiresAtKey`).
+15. **Align auth storage keys** between `AuthProvider` and `IManager`/`BaseClient` auth config (`rememberKey`, `refreshTokenKey`, `accessTokenExpiresAtKey`, `sessionStorageKey`). Since 1.1.0 REST sessions live in one `@sito/app-core` `SessionManager` entry (`${userKey}:session`); the 4 loose keys are migrated on first use and mirrored (see README "Session storage in 1.1.0").
 16. **`Error` is single-mode.** Default props (`error`/`message`/`icon`/`onRetry`) OR `children` — never both.
 17. **`TabsLayout` link mode intentional.** Links for routes; `useLinks={false}` + `tabButtonProps` for local state.
 18. **`TabsLayout` controlled (`currentTab` + `onTabChange`)** when parent owns step state (onboarding, wizards). `defaultTab` only for uncontrolled initial selection. Both are tab **ids** (generic `TId`, inferred from `tabs`), never indexes; a value matching no id renders no content and warns in development.
