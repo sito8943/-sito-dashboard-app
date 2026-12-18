@@ -33,6 +33,7 @@ const AuthProvider = (props: AuthProviderPropTypes) => {
     accessTokenExpiresAtKey ?? `${user}_accessTokenExpiresAt`;
 
   const manager = useManager();
+  const session = manager.Auth.session;
 
   const {
     account,
@@ -47,11 +48,14 @@ const AuthProvider = (props: AuthProviderPropTypes) => {
     remember: resolvedRemember,
     refreshTokenKey: resolvedRefreshTokenKey,
     accessTokenExpiresAtKey: resolvedAccessTokenExpiresAtKey,
+    session,
   });
 
   const logoutUser = useCallback(async () => {
-    const accessToken = fromLocal(user) ?? account.token;
+    const stored = session?.getTokens();
+    const accessToken = stored?.accessToken ?? fromLocal(user) ?? account.token;
     const refreshToken =
+      stored?.refreshToken ??
       fromLocal(resolvedRefreshTokenKey) ??
       (typeof account.refreshToken === "string"
         ? account.refreshToken
@@ -73,6 +77,7 @@ const AuthProvider = (props: AuthProviderPropTypes) => {
     clearStoredSession,
     manager.Auth,
     resolvedRefreshTokenKey,
+    session,
     setAccount,
     user,
   ]);
@@ -82,7 +87,9 @@ const AuthProvider = (props: AuthProviderPropTypes) => {
       const authDto = await manager.Auth.getSession();
       // A session check may not return the refresh token: keep the stored
       // one, or logUser would drop it and end a remembered session.
-      const storedRefreshToken = fromLocal(resolvedRefreshTokenKey);
+      const storedRefreshToken =
+        session?.getTokens()?.refreshToken ??
+        fromLocal(resolvedRefreshTokenKey);
       logUser(
         !authDto.refreshToken &&
           typeof storedRefreshToken === "string" &&
@@ -94,7 +101,7 @@ const AuthProvider = (props: AuthProviderPropTypes) => {
       console.error(err);
       if (isDefinitiveAuthSessionError(err)) await logoutUser();
     }
-  }, [logUser, logoutUser, manager.Auth, resolvedRefreshTokenKey]);
+  }, [logUser, logoutUser, manager.Auth, resolvedRefreshTokenKey, session]);
 
   const value = useMemo(() => {
     return {

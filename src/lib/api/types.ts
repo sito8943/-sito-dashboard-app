@@ -40,6 +40,30 @@ export type APIClientAuthConfig = {
   refreshRetryDelayMs?: number;
   refreshRetryBackoffMultiplier?: number;
   refreshRetryCooldownMs?: number;
+  /**
+   * Key of the single JSON entry that holds the session (app-core
+   * `SessionManager`). Default `${userKey}:session`. Every client, and the
+   * `AuthProvider`, of one app must resolve to the same key.
+   */
+  sessionStorageKey?: string;
+  /**
+   * Move a pre-1.1.0 session (the `user`, remember, refresh-token and
+   * expiry keys) into the new entry the first time it is found. Default
+   * `true`; existing users stay signed in.
+   */
+  migrateLegacySession?: boolean;
+  /**
+   * Keep writing the pre-1.1.0 keys on every session change, for code that
+   * still reads them and for rolling back to an older release. Default
+   * `true`.
+   */
+  mirrorLegacyKeys?: boolean;
+  /**
+   * Store sessions signed in without "remember me" in `sessionStorage`
+   * (gone when the tab closes). Default `false`: like before 1.1.0, every
+   * session lives in `localStorage` and `remember` is only a flag.
+   */
+  volatileWhenNotRemembered?: boolean;
 };
 
 export type APIClientAuthMode = "none" | "access-token" | "cookie";

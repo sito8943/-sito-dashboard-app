@@ -1,5 +1,7 @@
 import { useCallback, useState } from "react";
+import type { SessionManager } from "@sito/app-core";
 
+import { toSessionTokens } from "@/lib/api/session";
 import {
   fromLocal,
   removeFromLocal,
@@ -14,6 +16,12 @@ export interface AuthSessionStateKeys {
   remember?: string;
   refreshTokenKey?: string;
   accessTokenExpiresAtKey?: string;
+  /**
+   * REST session owner. When given, the session lives in it (the loose keys
+   * are only mirrored by the clients); otherwise the loose keys are the
+   * source of truth (Supabase).
+   */
+  session?: SessionManager;
 }
 
 export interface ResolvedAuthSessionStateKeys {
@@ -49,11 +57,14 @@ export const useAuthSessionState = (
     remember = "remember",
     refreshTokenKey = "refreshToken",
     accessTokenExpiresAtKey = "accessTokenExpiresAt",
+    session,
   } = keys;
 
   const [account, setAccount] = useState<SessionAccountDto>({});
 
   const clearStoredSession = useCallback(() => {
+    session?.clear();
+    // Also the pre-1.1.0 keys, whether or not they are still mirrored
     removeFromLocal(user);
     removeFromLocal(remember);
     removeFromLocal(refreshTokenKey);
@@ -75,13 +86,21 @@ export const useAuthSessionState = (
     (data: SessionDto, rememberMe?: boolean) => {
       if (!data) return;
 
-      const storedRemember = fromLocal(remember, "boolean");
+      const storedRemember = session
+        ? session.getTokens()?.remember
+        : fromLocal(remember, "boolean");
       const resolvedRemember =
         rememberMe ??
         (typeof storedRemember === "boolean" ? storedRemember : false);
 
       setAccount(data);
       removeFromLocal(guestMode);
+
+      if (session) {
+        session.start(toSessionTokens(data, resolvedRemember));
+        return;
+      }
+
       toLocal(user, data.token);
       toLocal(remember, resolvedRemember);
 
@@ -96,7 +115,14 @@ export const useAuthSessionState = (
         toLocal(accessTokenExpiresAtKey, data.accessTokenExpiresAt);
       else removeFromLocal(accessTokenExpiresAtKey);
     },
-    [accessTokenExpiresAtKey, guestMode, refreshTokenKey, remember, user],
+    [
+      accessTokenExpiresAtKey,
+      guestMode,
+      refreshTokenKey,
+      remember,
+      session,
+      user,
+    ],
   );
 
   return {

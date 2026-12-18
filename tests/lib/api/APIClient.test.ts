@@ -4,6 +4,7 @@ import { APIClient } from "@/lib/api/APIClient";
 import { makeRequest, Methods } from "@/lib/api/utils/services";
 import type { BaseEntityDto, BaseFilterDto } from "@/lib";
 import type { HttpResponse } from "@/lib/api/utils/types";
+import { resetSharedSessions } from "@/lib/api/session/sharedSession";
 
 vi.mock("@/lib/api/utils/services", async () => {
   const actual = await vi.importActual<
@@ -15,6 +16,16 @@ vi.mock("@/lib/api/utils/services", async () => {
     makeRequest: vi.fn(),
   };
 });
+
+const urlOf = (input: RequestInfo | URL) =>
+  typeof input === "string"
+    ? input
+    : input instanceof URL
+      ? input.href
+      : input.url;
+
+const jsonBodyOf = (init?: RequestInit): unknown =>
+  typeof init?.body === "string" ? JSON.parse(init.body) : undefined;
 
 const jwtWithExp = (expiresAtMs: number) => {
   const encode = (value: object) =>
@@ -33,14 +44,57 @@ describe("APIClient", () => {
   type UserDto = BaseEntityDto & { name: string };
   type UserFilterDto = BaseFilterDto & { status?: string };
 
+  // Refresh runs on app-core's HttpClient (global fetch). The tests keep
+  // describing refresh responses through `makeRequestMock`, so fetch is bridged
+  // to it: same url / method / body / call order as before the SessionManager.
+  const bridgeFetchToMakeRequestMock = async (
+    input: RequestInfo | URL,
+    init?: RequestInit,
+  ) => {
+    const result = await makeRequestMock(
+      urlOf(input),
+      init?.method as Methods,
+      jsonBodyOf(init),
+      undefined,
+      (() => true) as never,
+    );
+    const body = result.error ? { message: result.error.message } : result.data;
+    return new Response(body === null ? null : JSON.stringify(body), {
+      status: result.status,
+      headers: result.error?.requestId
+        ? { "X-Request-Id": result.error.requestId }
+        : {},
+    });
+  };
+
+  // What another tab running this release writes after rotating the session
+  const otherTabRotatesSession = (
+    accessToken: string,
+    refreshToken: string,
+    accessTokenExpiresAt?: string,
+  ) =>
+    localStorage.setItem(
+      "user:session",
+      JSON.stringify({
+        accessToken,
+        refreshToken,
+        accessTokenExpiresAt: accessTokenExpiresAt
+          ? Date.parse(accessTokenExpiresAt)
+          : null,
+        remember: true,
+      }),
+    );
+
   beforeEach(() => {
     localStorage.clear();
+    resetSharedSessions();
+    vi.stubGlobal("fetch", bridgeFetchToMakeRequestMock);
   });
 
   afterEach(() => {
     makeRequestMock.mockReset();
-    APIClient.refreshInFlight.clear();
-    APIClient.refreshCooldowns.clear();
+    resetSharedSessions();
+    vi.unstubAllGlobals();
   });
 
   it("creates auth header from local storage token", () => {
@@ -603,10 +657,9 @@ describe("APIClient", () => {
     makeRequestMock
       .mockImplementationOnce(async () => {
         // Another tab refreshed first: the server revoked refresh-token-1.
-        localStorage.setItem("user", "other-tab-access-token");
-        localStorage.setItem("user_refreshToken", "refresh-token-2");
-        localStorage.setItem(
-          "user_accessTokenExpiresAt",
+        otherTabRotatesSession(
+          "other-tab-access-token",
+          "refresh-token-2",
           "2035-01-01T00:00:00.000Z",
         );
         return {
@@ -633,8 +686,10 @@ describe("APIClient", () => {
       { Authorization: "Bearer other-tab-access-token" },
       undefined,
     );
-    expect(localStorage.getItem("user_refreshToken")).toBe("refresh-token-2");
-    expect(localStorage.getItem("user_remember")).toBe("true");
+    expect(client.session.getTokens()).toMatchObject({
+      refreshToken: "refresh-token-2",
+      remember: true,
+    });
   });
 
   it("trusts the JWT exp over an accessTokenExpiresAt without offset", async () => {
@@ -1084,8 +1139,7 @@ describe("APIClient", () => {
       makeRequestMock
         .mockImplementationOnce(async () => {
           // A concurrent request finished its refresh meanwhile.
-          localStorage.setItem("user", "fresh-access-token");
-          localStorage.setItem("user_refreshToken", "refresh-token-2");
+          otherTabRotatesSession("fresh-access-token", "refresh-token-2");
           return unauthorized;
         })
         .mockResolvedValueOnce({

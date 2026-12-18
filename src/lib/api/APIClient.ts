@@ -8,33 +8,20 @@ import {
 } from "./utils/services";
 
 // types
-import {
-  BaseEntityDto,
-  BaseFilterDto,
-  fromLocal,
-  removeFromLocal,
-  QueryParam,
-  QueryResult,
-  RefreshDto,
-  SessionDto,
-  toLocal,
-} from "@/lib";
+import { BaseEntityDto, BaseFilterDto, QueryParam, QueryResult } from "@/lib";
+import type { SessionManager } from "@sito/app-core";
 import {
   APIClientAuthConfig,
   APIClientAuthMode,
   APIClientOptions,
   APIClientRequestOptions,
 } from "./types";
-import { getJwtExpiry } from "./accessTokenExpiry";
 import {
   getAuthorizationHeader,
   omitBearerAuthorization,
 } from "./authorizationHeader";
-import {
-  isDefinitiveAuthSessionError,
-  isRetryableAuthSessionError,
-  normalizeAuthSessionError,
-} from "./authSessionError";
+import { isDefinitiveAuthSessionError } from "./authSessionError";
+import { getSharedSession, toPlainError, type SharedSession } from "./session";
 
 // utils
 import { parseQueries } from "./utils";
@@ -59,7 +46,15 @@ export class APIClient {
   /** @deprecated Use per-request `authMode` instead. */
   secured: boolean;
   tokenAcquirer!: (useCookie?: boolean) => RequestConfig | undefined;
+  /**
+   * @deprecated Refresh is single-flight per storage key inside the shared
+   * `SessionManager` now. Kept (always empty) so existing code compiles.
+   */
   static refreshInFlight: Map<string, Promise<void>> = new Map();
+  /**
+   * @deprecated The refresh cooldown lives in the shared `SessionManager`
+   * now. Kept (always empty) so existing code compiles.
+   */
   static refreshCooldowns: Map<
     string,
     {
@@ -68,7 +63,14 @@ export class APIClient {
       refreshToken: string;
     }
   > = new Map();
-
+  /**
+   * Token owner shared by every client with the same session storage key:
+   * storage, expiry, single-flight refresh, retry and cooldown.
+   */
+  readonly session: SessionManager;
+  private readonly shared: SharedSession;
+  /** Key of the single JSON entry that holds the session. */
+  sessionStorageKey: string;
   /**
    * @param baseUrl the base url of the server
    * @param userKey the local storage user key
@@ -123,45 +125,39 @@ export class APIClient {
       resolvedAuthConfig.refreshRetryBackoffMultiplier ?? 3;
     this.refreshRetryCooldownMs =
       resolvedAuthConfig.refreshRetryCooldownMs ?? 20000;
+    this.sessionStorageKey =
+      resolvedAuthConfig.sessionStorageKey ?? `${resolvedUserKey}:session`;
+    this.shared = getSharedSession({
+      storageKey: this.sessionStorageKey,
+      legacyKeys: {
+        accessToken: this.userKey,
+        remember: this.rememberKey,
+        refreshToken: this.refreshTokenKey,
+        expiresAt: this.accessTokenExpiresAtKey,
+      },
+      refreshUrl: this.buildUrl(this.refreshEndpoint),
+      refreshMaxRetries: this.refreshMaxRetries,
+      refreshRetryDelayMs: this.refreshRetryDelayMs,
+      refreshRetryBackoffMultiplier: this.refreshRetryBackoffMultiplier,
+      refreshRetryCooldownMs: this.refreshRetryCooldownMs,
+      migrateLegacy: resolvedAuthConfig.migrateLegacySession ?? true,
+      mirrorLegacy: resolvedAuthConfig.mirrorLegacyKeys ?? true,
+      volatileWhenNotRemembered:
+        resolvedAuthConfig.volatileWhenNotRemembered ?? false,
+    });
+    this.session = this.shared.session;
     this.tokenAcquirer =
       options.tokenAcquirer ?? this.defaultTokenAcquirer.bind(this);
   }
 
   defaultTokenAcquirer(useCookie?: boolean): RequestConfig | undefined {
     if (useCookie) return { credentials: "include" };
-    const token = fromLocal(this.userKey);
+    this.ensureSession();
+    const token = this.session.getTokens()?.accessToken;
     if (typeof token === "string" && token.length)
       return { Authorization: `Bearer ${token}` };
 
     return undefined;
-  }
-
-  private isSessionDto(value: unknown): value is SessionDto {
-    if (typeof value !== "object" || value === null) return false;
-    const maybe = value as Partial<SessionDto>;
-    const hasOptionalRefresh =
-      maybe.refreshToken === undefined ||
-      maybe.refreshToken === null ||
-      typeof maybe.refreshToken === "string";
-    const hasOptionalExpiresAt =
-      maybe.accessTokenExpiresAt === undefined ||
-      maybe.accessTokenExpiresAt === null ||
-      typeof maybe.accessTokenExpiresAt === "string";
-    return (
-      typeof maybe.id === "number" &&
-      typeof maybe.username === "string" &&
-      typeof maybe.email === "string" &&
-      typeof maybe.token === "string" &&
-      maybe.token.length > 0 &&
-      hasOptionalRefresh &&
-      hasOptionalExpiresAt
-    );
-  }
-
-  // Keyed by the resolved refresh URL, not the base URL: clients on different
-  // APIs that share one auth server must share one refresh (tokens rotate).
-  private getRefreshLockKey() {
-    return `${this.buildUrl(this.refreshEndpoint)}|${this.userKey}|${this.refreshTokenKey}|${this.accessTokenExpiresAtKey}`;
   }
 
   private buildUrl(endpoint: string) {
@@ -175,22 +171,24 @@ export class APIClient {
     return `${trimmedBaseUrl}${normalizedEndpoint}`;
   }
 
-  private getRefreshToken() {
-    const refreshToken = fromLocal(this.refreshTokenKey);
-    if (typeof refreshToken === "string" && refreshToken.length)
-      return refreshToken;
-    return undefined;
+  /** Moves a legacy session into the SessionManager when it has none. */
+  private ensureSession() {
+    this.shared.migrate();
   }
 
-  private getAccessTokenExpiresAt() {
-    const accessTokenExpiresAt = fromLocal(this.accessTokenExpiresAtKey);
-    if (typeof accessTokenExpiresAt === "string" && accessTokenExpiresAt.length)
-      return accessTokenExpiresAt;
-    return undefined;
+  private getRefreshToken() {
+    this.ensureSession();
+    return this.session.getTokens()?.refreshToken ?? undefined;
   }
 
   private canRefresh() {
     return !!this.getRefreshToken();
+  }
+
+  private getAccessTokenExpiryTimestamp() {
+    // Already resolved when stored: the token's own `exp` wins over the
+    // zone-less `accessTokenExpiresAt`
+    return this.session.getTokens()?.accessTokenExpiresAt ?? undefined;
   }
 
   private shouldRefreshBeforeRequest() {
@@ -202,176 +200,31 @@ export class APIClient {
     return Date.now() >= expiresAtTimestamp - this.refreshExpirySkewMs;
   }
 
-  private clearStoredSession() {
-    removeFromLocal(this.userKey);
-    removeFromLocal(this.rememberKey);
-    removeFromLocal(this.refreshTokenKey);
-    removeFromLocal(this.accessTokenExpiresAtKey);
-  }
-
-  // The token's own `exp` first: `accessTokenExpiresAt` may come without a
-  // time-zone offset (e.g. a server LocalDateTime) and be read as local time.
-  private getAccessTokenExpiryTimestamp() {
-    const accessToken = fromLocal(this.userKey);
-    if (typeof accessToken === "string" && accessToken.length) {
-      const jwtExpiry = getJwtExpiry(accessToken);
-      if (jwtExpiry !== undefined) return jwtExpiry;
-    }
-
-    const accessTokenExpiresAt = this.getAccessTokenExpiresAt();
-    if (!accessTokenExpiresAt) return undefined;
-
-    const expiresAtTimestamp = Date.parse(accessTokenExpiresAt);
-    if (Number.isNaN(expiresAtTimestamp)) return undefined;
-
-    return expiresAtTimestamp;
-  }
-
   private isAccessTokenExpired() {
     const expiresAtTimestamp = this.getAccessTokenExpiryTimestamp();
     if (expiresAtTimestamp === undefined) return false;
     return Date.now() >= expiresAtTimestamp;
   }
 
-  private async waitForRefreshRetry(attempt: number) {
-    if (this.refreshRetryDelayMs <= 0) return;
-
-    const delay =
-      this.refreshRetryDelayMs *
-      this.refreshRetryBackoffMultiplier ** Math.max(0, attempt);
-
-    await new Promise<void>((resolve) => {
-      setTimeout(resolve, delay);
-    });
-  }
-
-  private getRefreshCooldown(refreshToken: string) {
-    const cooldown = APIClient.refreshCooldowns.get(this.getRefreshLockKey());
-    if (!cooldown) return undefined;
-    if (
-      cooldown.refreshToken !== refreshToken ||
-      Date.now() >= cooldown.until
-    ) {
-      APIClient.refreshCooldowns.delete(this.getRefreshLockKey());
-      return undefined;
-    }
-
-    return cooldown;
-  }
-
-  private setRefreshCooldown(
-    refreshToken: string,
-    error: { status: number; message: string; requestId?: string },
-  ) {
-    if (this.refreshRetryCooldownMs <= 0) return;
-
-    APIClient.refreshCooldowns.set(this.getRefreshLockKey(), {
-      until: Date.now() + this.refreshRetryCooldownMs,
-      error,
-      refreshToken,
-    });
-  }
-
-  private clearRefreshCooldown() {
-    APIClient.refreshCooldowns.delete(this.getRefreshLockKey());
-  }
-
-  private storeSession(data: SessionDto, fallbackRefreshToken?: string) {
-    toLocal(this.userKey, data.token);
-    this.clearRefreshCooldown();
-
-    const resolvedRefreshToken =
-      data.refreshToken === undefined
-        ? fallbackRefreshToken
-        : data.refreshToken;
-
-    if (typeof resolvedRefreshToken === "string" && resolvedRefreshToken.length)
-      toLocal(this.refreshTokenKey, resolvedRefreshToken);
-    else removeFromLocal(this.refreshTokenKey);
-
-    if (
-      typeof data.accessTokenExpiresAt === "string" &&
-      data.accessTokenExpiresAt.length
-    )
-      toLocal(this.accessTokenExpiresAtKey, data.accessTokenExpiresAt);
-    else removeFromLocal(this.accessTokenExpiresAtKey);
-  }
-
-  private async refreshAccessTokenWithMutex() {
-    const refreshToken = this.getRefreshToken();
-    if (!refreshToken)
-      throw {
-        status: 401,
-        message: "Missing refresh token",
-      };
-
-    const cooldown = this.getRefreshCooldown(refreshToken);
-    if (cooldown) throw cooldown.error;
-
-    const lockKey = this.getRefreshLockKey();
-    const inFlight = APIClient.refreshInFlight.get(lockKey);
-    if (inFlight) {
-      await inFlight;
-      return;
-    }
-
-    const refreshPromise = (async () => {
-      let attempt = 0;
-
-      while (attempt <= this.refreshMaxRetries) {
-        const { data, status, error } = await makeRequest<
-          RefreshDto,
-          SessionDto
-        >(
-          this.buildUrl(this.refreshEndpoint),
-          Methods.POST,
-          { refreshToken },
-          undefined,
-          (value): value is SessionDto => this.isSessionDto(value),
-        );
-
-        if (data?.token) {
-          this.storeSession(data, refreshToken);
-          return;
-        }
-
-        const refreshError = normalizeAuthSessionError(
-          error ?? {
-            status,
-            message: "Unable to refresh session",
-          },
-        );
-
-        if (isDefinitiveAuthSessionError(refreshError)) {
-          this.clearRefreshCooldown();
-          // Another tab may have rotated the token meanwhile (the server
-          // revokes the used one): adopt its session instead of clearing it.
-          const latestRefreshToken = this.getRefreshToken();
-          if (latestRefreshToken && latestRefreshToken !== refreshToken) return;
-          this.clearStoredSession();
-          throw refreshError;
-        }
-
-        if (
-          isRetryableAuthSessionError(refreshError) &&
-          attempt < this.refreshMaxRetries
-        ) {
-          await this.waitForRefreshRetry(attempt);
-          attempt += 1;
-          continue;
-        }
-
-        this.setRefreshCooldown(refreshToken, refreshError);
-        throw refreshError;
-      }
-    })();
-
-    APIClient.refreshInFlight.set(lockKey, refreshPromise);
+  /**
+   * Refreshes through the shared SessionManager (single-flight, retry with
+   * backoff, cooldown, sign-out on a rejected token).
+   * @throws plain `{ status, message, requestId? }` error
+   */
+  private async refreshSession() {
     try {
-      await refreshPromise;
-    } finally {
-      APIClient.refreshInFlight.delete(lockKey);
+      await this.session.refresh();
+    } catch (error) {
+      throw toPlainError(error);
     }
+  }
+
+  /**
+   * The SessionManager signs out on 400/401/403, so those are final even when
+   * the message alone would not say so.
+   */
+  private isFinalRefreshError(error: { status: number; message: string }) {
+    return isDefinitiveAuthSessionError(error) || error.status === 400;
   }
 
   private isRequestOptions(config: RequestConfig): config is RequestOptions {
@@ -476,9 +329,14 @@ export class APIClient {
   ) {
     if (authMode === "access-token" && this.shouldRefreshBeforeRequest()) {
       try {
-        await this.refreshAccessTokenWithMutex();
+        await this.refreshSession();
       } catch (error) {
-        if (isDefinitiveAuthSessionError(error) || this.isAccessTokenExpired())
+        if (
+          this.isFinalRefreshError(
+            error as { status: number; message: string },
+          ) ||
+          this.isAccessTokenExpired()
+        )
           throw error;
       }
     }
@@ -506,7 +364,7 @@ export class APIClient {
         );
       if (!tokenChangedSinceSent) {
         try {
-          await this.refreshAccessTokenWithMutex();
+          await this.refreshSession();
         } catch {
           return response;
         }

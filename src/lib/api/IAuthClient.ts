@@ -1,3 +1,4 @@
+import type { SessionManager } from "@sito/app-core";
 import type {
   AuthDto,
   RefreshDto,
@@ -20,4 +21,9 @@ export interface IAuthClient {
   register(data: RegisterDto): Promise<SessionDto>;
   getSession(): Promise<SessionDto>;
   logout(options?: unknown): Promise<void>;
+  /**
+   * Token owner of REST clients. `AuthProvider` stores and clears the session
+   * through it; clients without one (Supabase) keep the loose storage keys.
+   */
+  readonly session?: SessionManager;
 }
