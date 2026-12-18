@@ -13,6 +13,3 @@ export const createQueryClient = () =>
       },
     },
   });
-
-// Deprecated export retained for backward compatibility.
-export const queryClient = createQueryClient();

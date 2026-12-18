@@ -68,7 +68,7 @@ npm install @supabase/supabase-js@2.100.0
 - `@tanstack/react-query` `5.83.0`
 - `@supabase/supabase-js` `2.100.0` (optional)
 - `react-hook-form` `7.61.1`
-- `@sito/dashboard` `^0.4.7` (optional peer since 0.5.0; the root entry still re-exports it until 1.0.0, so install it)
+- `@sito/dashboard` `^0.4.7` (required peer: the library renders its components; the root entry no longer re-exports it since 1.0.0)
 - `@sito/ui` `^0.11.0`
 - Font Awesome peers per `package.json`
 
@@ -106,8 +106,7 @@ Dynamic entity, route, and error keys still come from the app.
 
 0.5.0 adds the `@sito/dashboard-app/table` sub-path. It holds everything that
 needs the table half of `@sito/dashboard`. Nothing breaks: the root entry still
-exports every symbol below as a deprecated alias, and 1.0.0 removes the aliases
-(and `export * from "@sito/dashboard"`). Move the imports now:
+exports every symbol below as a deprecated alias. Move the imports now:
 
 | Old import (root `@sito/dashboard-app`)                                                                                                                                     | New import (`@sito/dashboard-app/table`)                       |
 | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------- |
@@ -130,8 +129,31 @@ import {
 ```
 
 Table symbols that are plain `@sito/dashboard` exports can also be imported from
-`@sito/dashboard` directly. Generic symbols (`Button`, `classNames`,
-`useTranslation`, `FormDialog`, ...) stay on the root entry.
+`@sito/dashboard` directly.
+
+## Migrating to 1.0.0
+
+1.0.0 removes the blanket `export * from "@sito/dashboard"` from the root entry.
+`@sito/dashboard-app` now exports only its own symbols (plus the explicit
+`Action`, `Actions`, `ActionsDropdown`, `Button` re-exports and its own
+`IconButton`, which keeps wrapping the dashboard one with FontAwesome icons).
+
+- Import every other `@sito/dashboard` symbol (`classNames`, `useTranslation`,
+  `Dropdown`, `Table`, ...) directly from `@sito/dashboard`. Table symbols are
+  also available from `@sito/dashboard-app/table`.
+- `@sito/dashboard` stays a required peer dependency (no longer optional): the
+  library renders its components internally.
+- Removed export `queryClient` (deprecated singleton) and `createQueryClient`
+  from `ManagerProvider`; use `<ManagerProvider queryClient={...}>` or your own
+  `QueryClient`. Without the prop, the provider creates one itself.
+
+```ts
+// before
+import { classNames, useTranslation, Page } from "@sito/dashboard-app";
+// after
+import { Page } from "@sito/dashboard-app";
+import { classNames, useTranslation } from "@sito/dashboard";
+```
 
 ## Local development
 

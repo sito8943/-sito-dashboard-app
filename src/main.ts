@@ -22,9 +22,6 @@ export * from "./views";
 // i18n resources
 export * from "./i18n";
 
-// @sito/dashboard
-export * from "@sito/dashboard";
-
-// override: expose our IconButton (FontAwesome-based) instead of @sito/dashboard's
+// IconButton (FontAwesome-based) is our own component
 export { AppIconButton as IconButton } from "./components/atoms/Buttons/IconButton";
 export type { IconButtonPropsLocalType as IconButtonPropsType } from "./components/atoms/Buttons/IconButton";

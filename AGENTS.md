@@ -204,7 +204,7 @@ Never cut a release from a feature or release branch, or from a stale `main`. Th
 
 1. **Install all peer deps.** Missing peers fail silently at runtime.
 2. **Wrap with all required providers in order** (see Critical distinctions).
-3. **Import only from `"@sito/dashboard-app"`.** Never from internal paths.
+3. **Import only from `"@sito/dashboard-app"` (and its `/table`, `/i18n` sub-paths); other `@sito/dashboard` symbols come from `@sito/dashboard` directly (not re-exported since 1.0.0).** Never from internal paths.
 4. **Always supply generic type parameters** for components/hooks when entity types exist.
 5. **Extend base DTOs** (`BaseEntityDto`, `BaseFilterDto`, `BaseCommonEntityDto`, `DeleteDto`, `ImportPreviewDto`).
 6. **Extend `BaseClient`** per API resource. No raw fetch.
