@@ -1,7 +1,7 @@
 // Table sub-path: `@sito/dashboard-app/table`.
 // Everything that needs the table half of `@sito/dashboard` lives here. The
-// root entry still exposes the same symbols (deprecated aliases, removed in
-// 1.0.0), so existing imports keep working.
+// root entry still exposes the own (non-@sito/dashboard) symbols as deprecated
+// aliases; the @sito/dashboard ones are no longer re-exported from the root.
 
 // Table components, hooks and providers from @sito/dashboard
 export {
