@@ -6,7 +6,7 @@ Quick diagnosis guide for common issues in consumer projects.
 
 1. Verify peers are installed (`react`, `@sito/dashboard`, `react-hook-form`, `@tanstack/react-query`, FontAwesome).
 2. If your app uses auth/session hooks, verify provider order (`ConfigProvider` > `ManagerProvider` > `AuthProvider` > `NotificationProvider` > `DrawerMenuProvider`).
-3. Ensure imports are only from `@sito/dashboard-app`.
+3. Ensure imports are only from `@sito/dashboard-app` (its `/table` and `/i18n` sub-paths) and, for generic dashboard symbols such as `classNames`/`useTranslation`, from `@sito/dashboard` (no longer re-exported since 1.0.0).
 4. Ensure `AuthProvider` and `IManager` use the same storage keys.
 5. If Tailwind is used in the consumer app: `preflight: false` and `content` includes `node_modules/@sito/dashboard-app/dist/**/*.js`.
 

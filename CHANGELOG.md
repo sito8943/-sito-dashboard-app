@@ -2,6 +2,17 @@
 
 All notable changes to this project will be documented in this file.
 
+## [Unreleased]
+
+### Removed
+
+- **BREAKING:** the root entry no longer does `export * from "@sito/dashboard"`. Import those symbols from `@sito/dashboard` directly (table symbols also from `@sito/dashboard-app/table`). `IconButton`, `Action`, `Actions`, `ActionsDropdown` and `Button` stay exported.
+- **BREAKING:** `queryClient` (deprecated singleton) and `createQueryClient` are no longer exported; pass `queryClient` to `ManagerProvider` or let it create one.
+
+### Changed
+
+- **BREAKING:** `@sito/dashboard` is a required peer dependency again (no longer optional in `peerDependenciesMeta`): the library renders its components internally.
+
 ## [0.5.6] - 2026-12-18
 
 ### Added

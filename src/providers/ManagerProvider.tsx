@@ -23,5 +23,4 @@ const ManagerProvider = (props: ManagerProviderPropTypes) => {
   );
 };
 
-export { createQueryClient, queryClient } from "./queryClient";
 export { ManagerProvider };
