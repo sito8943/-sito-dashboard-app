@@ -13,6 +13,8 @@ export interface ValidationError extends Error {
 export interface HttpError extends Error {
   status: number;
   message: string;
+  /** Server `X-Request-Id`, when the response carried one. */
+  requestId?: string;
 }
 
 /**

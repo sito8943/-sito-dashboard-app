@@ -2,6 +2,7 @@ type AuthSessionErrorShape = {
   status: number;
   message: string;
   code?: string;
+  requestId?: string;
 };
 
 const DEFINITIVE_STATUS_CODES = new Set([401, 403]);
@@ -63,7 +64,9 @@ export const normalizeAuthSessionError = (
     "Authentication request failed";
   const code = readString(value, "code") ?? fallback.code;
 
-  return { status, message, code };
+  const requestId = readString(value, "requestId") ?? fallback.requestId;
+
+  return { status, message, code, ...(requestId ? { requestId } : {}) };
 };
 
 export const isDefinitiveAuthSessionError = (value: unknown) => {

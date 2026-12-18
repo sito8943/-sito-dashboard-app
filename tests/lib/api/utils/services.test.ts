@@ -99,6 +99,59 @@ describe("makeRequest", () => {
     });
   });
 
+  it("includes requestId from X-Request-Id on failed responses", async () => {
+    fetchSpy.mockResolvedValue(
+      new Response(JSON.stringify({ message: "Boom" }), {
+        status: 500,
+        headers: { "X-Request-Id": "req-123" },
+      }),
+    );
+
+    const result = await makeRequest("https://api.test/users");
+
+    expect(result.error).toEqual({
+      status: 500,
+      message: "Boom",
+      requestId: "req-123",
+    });
+  });
+
+  it("includes requestId on invalid JSON and invalid payload errors", async () => {
+    fetchSpy.mockResolvedValueOnce(
+      new Response("not json", {
+        status: 200,
+        headers: { "X-Request-Id": "req-json" },
+      }),
+    );
+    const invalidJson = await makeRequest("https://api.test/users");
+    expect(invalidJson.error?.requestId).toBe("req-json");
+
+    fetchSpy.mockResolvedValueOnce(
+      new Response(JSON.stringify({ a: 1 }), {
+        status: 200,
+        headers: { "X-Request-Id": "req-payload" },
+      }),
+    );
+    const invalidPayload = await makeRequest(
+      "https://api.test/users",
+      Methods.GET,
+      undefined,
+      undefined,
+      (_value): _value is { b: number } => false,
+    );
+    expect(invalidPayload.error?.requestId).toBe("req-payload");
+  });
+
+  it("omits requestId when X-Request-Id is absent", async () => {
+    fetchSpy.mockResolvedValue(
+      new Response(JSON.stringify({ message: "Boom" }), { status: 500 }),
+    );
+
+    const result = await makeRequest("https://api.test/users");
+
+    expect(result.error).not.toHaveProperty("requestId");
+  });
+
   it("maps network errors to status 500", async () => {
     fetchSpy.mockRejectedValue(new Error("Network down"));
 

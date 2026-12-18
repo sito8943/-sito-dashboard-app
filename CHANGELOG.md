@@ -2,6 +2,16 @@
 
 All notable changes to this project will be documented in this file.
 
+## [Unreleased]
+
+### Added
+
+- `makeRequest` errors carry an optional `requestId` read from the response `X-Request-Id` header (HTTP errors, invalid JSON, invalid payload; omitted when the header is absent). `APIClient` rethrows it unchanged, including session-refresh errors, and `HttpError` / `HttpResponse.error` gain the optional field so apps can show a server error ID.
+
+### Changed
+
+- `@sito/ui` peer range widened to `>=0.11.0 <0.16.0` (accepts 0.15.x).
+
 ## [0.5.5] - 2026-12-14
 
 ### Fixed

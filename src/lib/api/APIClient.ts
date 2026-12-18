@@ -64,7 +64,7 @@ export class APIClient {
     string,
     {
       until: number;
-      error: { status: number; message: string };
+      error: { status: number; message: string; requestId?: string };
       refreshToken: string;
     }
   > = new Map();
@@ -261,7 +261,7 @@ export class APIClient {
 
   private setRefreshCooldown(
     refreshToken: string,
-    error: { status: number; message: string },
+    error: { status: number; message: string; requestId?: string },
   ) {
     if (this.refreshRetryCooldownMs <= 0) return;
 

@@ -59,6 +59,11 @@ const parseJsonBody = (
   }
 };
 
+const getRequestIdField = (response: Response): { requestId?: string } => {
+  const requestId = response.headers.get("X-Request-Id");
+  return requestId ? { requestId } : {};
+};
+
 const toQueryValue = (value: unknown) => {
   if (value instanceof Date) return value.toISOString();
   return String(value);
@@ -116,6 +121,7 @@ export async function makeRequest<TBody = undefined, TResponse = unknown>(
         error: {
           status: response.status,
           message: message || "Unknown error occurred",
+          ...getRequestIdField(response),
         },
       };
     }
@@ -127,6 +133,7 @@ export async function makeRequest<TBody = undefined, TResponse = unknown>(
         error: {
           status: response.status,
           message: "Invalid JSON response",
+          ...getRequestIdField(response),
         },
       };
     }
@@ -138,6 +145,7 @@ export async function makeRequest<TBody = undefined, TResponse = unknown>(
         error: {
           status: response.status,
           message: "Invalid response payload",
+          ...getRequestIdField(response),
         },
       };
     }
