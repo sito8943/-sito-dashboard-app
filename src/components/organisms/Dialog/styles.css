@@ -62,6 +62,13 @@
   @apply bg-base;
 }
 
+/* @sito/dashboard lists open at z-30, under the sticky header/actions (z-40):
+   a list opened near the bottom of a dialog was cut off. Float them above. */
+.dialog .select-input-options-container,
+.dialog .autocomplete-suggestions-container {
+  @apply z-50;
+}
+
 .dialog-actions.end {
   @apply justify-end;
 }

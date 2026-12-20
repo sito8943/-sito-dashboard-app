@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file.
 
+## [1.1.1] - 2026-12-20
+
+### Fixed
+
+- `Dialog`: select and autocomplete lists from `@sito/dashboard` open above the sticky header and actions (`z-50`), so a list opened near the bottom is no longer cut off (245fc68).
+
 ## [1.1.0] - 2026-12-18
 
 ### Added
