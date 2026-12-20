@@ -177,6 +177,19 @@ html.dark {
   background-color: var(--color-base-dark);
 }
 
+/* BRAND FILLS — text and spinner on primary/secondary fills use
+ * `--color-on-brand` (light on the brand colour in both themes). Before, they
+ * used `--color-base-light`, a dark surface in dark mode. Falls back to
+ * `--color-base-light` for apps that do not define `--color-on-brand`.
+ * `:root` adds a step so this beats @sito/dashboard's `.button.submit.primary`
+ * in any load order. */
+:root :is(.button, .icon-button).submit:is(.primary, .secondary) {
+  color: var(--color-on-brand, var(--color-base-light));
+}
+:root :is(.button, .icon-button).submit:is(.primary, .secondary) .stroke-base {
+  stroke: var(--color-on-brand, var(--color-base-light));
+}
+
 /* CHIP — needs @sito/dashboard >= 0.3.4, which adds the `chip-<variant>` class.
  * `.chip-main` alone is the default variant. */
 .chip-main,
@@ -185,11 +198,11 @@ html.dark {
   background-color: var(--color-base-dark);
 }
 .chip-main.chip-primary {
-  color: var(--color-base-light);
+  color: var(--color-on-brand, var(--color-base-light));
   background-color: var(--color-primary);
 }
 .chip-main.chip-secondary {
-  color: var(--color-base-light);
+  color: var(--color-on-brand, var(--color-base-light));
   background-color: var(--color-secondary);
 }
 .chip-main.chip-success {

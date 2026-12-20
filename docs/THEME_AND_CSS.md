@@ -88,7 +88,7 @@ Rules for the consumer CSS:
 
 `ThemeProvider` toggles `.dark` on `<html>`. The bundled CSS and `theme.css` ship weak dark defaults under `:where(.dark)` (specificity 0, inside `@layer base`), so any app that mounts `ThemeProvider` gets a working dark palette. An app-level `.dark { ... }` block overrides them.
 
-- `--color-on-brand`: text/icon color on brand fills (Navbar). Defaults to `--color-base-light` in light mode and `#f1f5fb` in dark mode.
+- `--color-on-brand`: text/icon color on brand fills (Navbar, page header, primary/secondary submit buttons and icon buttons, their spinner, primary/secondary chips). Defaults to `--color-base-light` in light mode and `#f1f5fb` in dark mode.
 - For Tailwind `dark:` utilities, add `@custom-variant dark (&:where(.dark, .dark *));` to your app CSS.
 
 ### @sito/ui variables
