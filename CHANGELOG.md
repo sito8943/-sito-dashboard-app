@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file.
 
+## [1.1.2] - 2026-12-20
+
+### Fixed
+
+- `theme.css`: text on primary/secondary chips, submit buttons and icon buttons, and the spinner inside those buttons, use `--color-on-brand` (fallback `--color-base-light`). In dark mode they were dark on the brand colour; apps can drop their `.dark` overrides. In light mode only the spinner changes, from `--color-base` to `--color-on-brand` (35c74cf).
+
 ## [1.1.1] - 2026-12-20
 
 ### Fixed
